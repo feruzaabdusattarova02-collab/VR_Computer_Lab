@@ -1,0 +1,480 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VR Computer Lab | Professional 2.0</title>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#07111f;color:#eef7ff}
+#dashboard{position:fixed;z-index:20;top:12px;left:12px;width:330px;max-height:calc(100vh - 24px);overflow:auto;padding:17px;background:rgba(5,17,34,.95);border:1px solid #245477;border-radius:18px;box-shadow:0 12px 40px #0009;backdrop-filter:blur(14px)}
+.brand{font-size:19px;font-weight:800;letter-spacing:1.2px;color:#5bc8ff}
+.sub{font-size:10px;color:#91abc5;margin-top:4px;letter-spacing:1px}
+.line{height:1px;background:#28445f;margin:13px 0}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:#102943;border:1px solid #234766;border-radius:10px;padding:9px}
+.stat small{display:block;font-size:9px;color:#9db6ce;margin-bottom:5px}
+.stat strong{font-size:18px;color:#59c8ff}
+.progress-head{display:flex;justify-content:space-between;font-size:11px;color:#b9cde0;margin:12px 0 6px}
+.bar{height:8px;background:#1c3852;border-radius:20px;overflow:hidden}
+#progressBar{height:100%;width:0;background:linear-gradient(90deg,#078bff,#43f0d0);transition:width .35s}
+#message{padding:11px;background:#102d49;border-left:3px solid #31aaff;border-radius:8px;font-size:12px;line-height:1.5;min-height:55px}
+.step{padding:7px 8px;margin:5px 0;background:#10243a;border-radius:7px;color:#9eb4ca;font-size:11px}
+.step.active{border:1px solid #35baff;color:white;background:#153b5b}
+.step.done{color:#6ff0ac;background:#10392e}
+.buttons{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+button{border:0;border-radius:8px;padding:9px 8px;background:#1b3b58;color:#eff8ff;font-weight:700;font-size:11px;cursor:pointer;transition:.2s}
+button:hover{filter:brightness(1.2);transform:translateY(-1px)}
+button.primary{background:linear-gradient(90deg,#087fe0,#05a9c8)}
+button.active{outline:2px solid #54d8ff;background:#15517a}
+#result,#achievementBox{display:none;margin-top:10px;padding:11px;border-radius:10px;background:#10392e;font-size:12px;line-height:1.5}
+#achievementBox{background:#2c294c}
+.section-title{font-size:11px;font-weight:800;color:#cce5fa;margin:12px 0 7px;letter-spacing:.5px}
+#hint{position:fixed;z-index:5;right:14px;bottom:14px;padding:10px 14px;background:#061629dd;border:1px solid #3476a9;border-radius:9px;font-size:11px;color:#d5eaff;max-width:calc(100vw - 370px)}
+#toast{position:fixed;z-index:30;top:15px;right:15px;background:#123c57;padding:11px 16px;border-radius:9px;border:1px solid #3ca9d8;display:none;font-size:12px}
+.mode-note{font-size:10px;color:#9bb4cc;margin-top:6px;line-height:1.4}
+#studentName{width:100%;padding:10px;margin:8px 0 4px;border-radius:7px;border:1px solid #3476a9;background:#102943;color:white;font-size:12px}
+#studentName::placeholder{color:#91abc5}
+@media(max-width:650px){
+#dashboard{width:255px;padding:12px;top:7px;left:7px;max-height:78vh}
+.brand{font-size:16px}
+#hint{font-size:9px;right:7px;bottom:7px;max-width:calc(100vw - 275px)}
+}
+</style>
+</head>
+
+<body>
+
+<div id="dashboard">
+  <div class="brand">VR COMPUTER LAB</div>
+  <div class="sub">PROFESSIONAL TRAINING SIMULATOR · 2.0</div>
+  <div class="line"></div>
+
+  <div class="stats">
+    <div class="stat"><small>UMUMIY BALL</small><strong id="score">100</strong></div>
+    <div class="stat"><small>VAQT</small><strong id="timer">00:00</strong></div>
+    <div class="stat"><small>XATOLAR</small><strong id="errors">0</strong></div>
+    <div class="stat"><small>MEDALLAR</small><strong id="medals">0/4</strong></div>
+  </div>
+
+  <div class="progress-head">
+    <span>ASOSIY TRENING</span>
+    <strong id="progressText">0/5</strong>
+  </div>
+  <div class="bar"><div id="progressBar"></div></div>
+
+  <div class="section-title">ISH REJIMI</div>
+  <div class="buttons">
+    <button id="trainingModeBtn" class="active" onclick="setMode('training')">🎯 Trening</button>
+    <button id="exploreModeBtn" onclick="setMode('explore')">🔎 Erkin o‘rganish</button>
+    <button id="faultModeBtn" onclick="setMode('fault')">🛠 Nosozliklar</button>
+  </div>
+  <div class="mode-note" id="modeNote">Ketma-ket 5 ta amaliy topshiriqni bajaring.</div>
+
+  <div class="line"></div>
+  <div class="section-title">AMALIY TOPSHIRIQLAR</div>
+  <div id="steps">
+    <div class="step active">1. Xavfsizlikni tekshirish</div>
+    <div class="step">2. Tizim blokini yoqish</div>
+    <div class="step">3. Monitorni yoqish</div>
+    <div class="step">4. Klaviaturani tekshirish</div>
+    <div class="step">5. Kompyuterni o‘chirish</div>
+  </div>
+
+  <div class="line"></div>
+  <div class="section-title">💻 KOMPYUTERLARNI BOSHQARISH</div>
+  <div class="buttons">
+    <button class="primary" onclick="barchasiniYoqish()">⚡ Barchasini yoqish</button>
+    <button onclick="barchasiniOchirish()">⏻ Barchasini o‘chirish</button>
+    <button onclick="kompyuterniAlmashtirish('chap')">🖥 Chap kompyuter</button>
+    <button onclick="kompyuterniAlmashtirish('ong')">🖥 O‘ng kompyuter</button>
+  </div>
+  <div class="mode-note" id="computerStatus">Chap: OFF | O‘ng: OFF</div>
+
+  <div class="line"></div>
+  <div id="message">Virtual laboratoriyaga xush kelibsiz! Trening rejimida birinchi obyektni tanlang.</div>
+
+  <div class="buttons">
+    <button id="voiceButton" onclick="ovozniAlmashtirish()">🔊 Ovoz ON</button>
+    <button onclick="yordam()">❔ Yo‘riqnoma</button>
+    <button onclick="qaytaBoshlash()">↻ Qayta boshlash</button>
+  </div>
+
+  <div class="section-title">🏆 SERTIFIKAT OLISH</div>
+  <input id="studentName" type="text" placeholder="Ism va familiyangizni kiriting">
+  <button class="primary" style="width:100%" onclick="sertifikat()">🏆 Sertifikat olish</button>
+
+  <div id="result">
+    <strong>🏆 TRENING YAKUNLANDI!</strong>
+    <p id="resultText"></p>
+    <button class="primary" onclick="sertifikat()">Sertifikatni olish</button>
+  </div>
+  <div id="achievementBox">
+    <strong>🏅 Yutuqlar</strong>
+    <div id="achievementText"></div>
+  </div>
+</div>
+
+<div id="hint">Sichqoncha: obyektni bosing · WASD: yurish · VR: Enter VR</div>
+<div id="toast"></div>
+
+<a-scene background="color:#142b43" renderer="colorManagement:true;antialias:true" shadow="type:pcfsoft">
+  <a-assets>
+    <a-mixin id="hoverable"
+      animation__hover="property:scale;to:1.1 1.1 1.1;dur:160;startEvents:mouseenter"
+      animation__leave="property:scale;to:1 1 1;dur:160;startEvents:mouseleave">
+    </a-mixin>
+  </a-assets>
+
+  <a-light type="ambient" color="#c2ddff" intensity=".85"></a-light>
+  <a-light type="directional" position="-4 8 5" intensity="1.1" castShadow="true"></a-light>
+  <a-light type="point" position="0 3 -2" color="#168bff" intensity="1.3"></a-light>
+
+  <a-entity id="cameraRig">
+    <a-entity camera look-controls wasd-controls position="0 1.6 4">
+      <a-cursor cursor="rayOrigin:mouse" raycaster="objects:.clickable" color="#00d5ff" fuse="false"></a-cursor>
+    </a-entity>
+  </a-entity>
+
+  <a-entity laser-controls="hand:right" raycaster="objects:.clickable" line="color:#00c8ff;opacity:.85"></a-entity>
+  <a-entity laser-controls="hand:left" raycaster="objects:.clickable" line="color:#00c8ff;opacity:.85"></a-entity>
+
+  <a-plane rotation="-90 0 0" width="16" height="16" color="#243b53" shadow="receive:true"></a-plane>
+  <a-box position="0 2 -5" width="12" height="4" depth=".2" color="#19324c"></a-box>
+  <a-box position="-6 2 0" width=".2" height="4" depth="10" color="#203c56"></a-box>
+  <a-box position="6 2 0" width=".2" height="4" depth="10" color="#203c56"></a-box>
+  <a-box position="0 3.7 -2" width="5" height=".08" depth=".12" color="#00aaff"></a-box>
+
+  <a-text value="VR COMPUTER LAB" position="-2.1 3.15 -4.8" width="5" color="#5bc6ff"></a-text>
+  <a-text value="PROFESSIONAL TRAINING CENTER" position="-1.65 2.85 -4.8" width="4" color="#ffffff"></a-text>
+
+  <a-box position="0 .8 -2" width="3.8" height=".16" depth="1.8" color="#65472e"></a-box>
+  <a-box position="-1.7 .4 -1.3" width=".15" height=".8" depth=".15" color="#252f3c"></a-box>
+  <a-box position="1.7 .4 -1.3" width=".15" height=".8" depth=".15" color="#252f3c"></a-box>
+  <a-box position="-1.7 .4 -2.7" width=".15" height=".8" depth=".15" color="#252f3c"></a-box>
+  <a-box position="1.7 .4 -2.7" width=".15" height=".8" depth=".15" color="#252f3c"></a-box>
+
+  <a-box id="system-case" class="clickable info-target" position="-1.3 1.3 -2.1" width=".65" height=".95" depth=".7" color="#101d2b"></a-box>
+  <a-box position="-1.3 1.3 -1.735" width=".42" height=".55" depth=".02" color="#25425d"></a-box>
+  <a-sphere id="safety-check" class="clickable step-target info-target" position="-1.3 1.65 -1.70" radius=".09" color="#ffb52e" mixin="hoverable"></a-sphere>
+  <a-sphere id="power-button" class="clickable step-target info-target" position="-1.3 1.05 -1.70" radius=".07" color="#00ff66" mixin="hoverable"></a-sphere>
+  <a-cylinder id="shutdown-button" class="clickable step-target" position="-1.3 1.3 -1.68" radius=".09" height=".04" rotation="90 0 0" color="#ff4545" mixin="hoverable"></a-cylinder>
+
+  <a-box id="monitor" class="clickable step-target info-target" position=".15 1.65 -2.2" width="1.5" height=".95" depth=".12" color="#111820" mixin="hoverable"></a-box>
+  <a-plane id="screen" position=".15 1.65 -2.125" width="1.35" height=".8" color="#071c32"></a-plane>
+  <a-text id="screenText" value="SYSTEM OFF" position="-.4 1.65 -2.10" width="2.5" align="center" color="#55baff"></a-text>
+  <a-box position=".15 1.12 -2.2" width=".18" height=".25" depth=".18" color="#182b40"></a-box>
+  <a-box position=".15 .98 -2.2" width=".65" height=".07" depth=".3" color="#182b40"></a-box>
+  <a-box id="keyboard" class="clickable step-target info-target" position=".1 1.0 -1.5" width="1.1" height=".07" depth=".4" color="#182b40" mixin="hoverable"></a-box>
+  <a-box position=".1 1.04 -1.5" width=".95" height=".015" depth=".28" color="#64a7d5"></a-box>
+  <a-sphere id="mouse-info" class="clickable info-target" position="1 1.04 -1.5" radius=".12" scale="1 .35 1" color="#dceeff" mixin="hoverable"></a-sphere>
+
+  <a-cylinder id="cable-fault" class="clickable fault-target info-target" position="-1.3 .88 -2.45" radius=".035" height=".65" rotation="0 0 90" color="#ff4545" mixin="hoverable"></a-cylinder>
+  <a-torus id="fan-fault" class="clickable fault-target info-target" position="-1.3 1.3 -1.68" radius=".17" radius-tubular=".025" color="#ff4545" visible="false" mixin="hoverable"></a-torus>
+  <a-box id="usb-fault" class="clickable fault-target info-target" position="-.9 1.02 -1.7" width=".12" height=".07" depth=".04" color="#ff4545" visible="false"></a-box>
+
+  <a-box position="-3.8 2.25 -4.86" width="2" height="1.45" depth=".08" color="#244b68"></a-box>
+  <a-plane id="window-left" class="clickable" position="-3.8 2.25 -4.80" width="1.82" height="1.27" color="#8bdcff" material="opacity:.78"></a-plane>
+  <a-box position="3.8 2.25 -4.86" width="2" height="1.45" depth=".08" color="#244b68"></a-box>
+  <a-plane id="window-right" class="clickable" position="3.8 2.25 -4.80" width="1.82" height="1.27" color="#8bdcff" material="opacity:.78"></a-plane>
+
+  <a-entity id="doorGroup">
+    <a-box id="door" class="clickable" position="5.82 1.25 3.1" width=".12" height="2.5" depth="1.45" color="#6b4932"></a-box>
+    <a-box id="doorPanel" position="5.74 1.25 3.1" width=".04" height="2.35" depth="1.28" color="#956744"></a-box>
+    <a-sphere id="doorHandle" class="clickable" position="5.68 1.2 2.62" radius=".055" color="#f5c85b"></a-sphere>
+  </a-entity>
+  <a-text value="KIRISH" position="5.55 2.65 2.65" rotation="0 -90 0" width="1.2" color="#eaf7ff" align="center"></a-text>
+
+  <a-box position="0 2.15 -4.78" width="2.2" height="1.05" depth=".09" color="#dce9ee"></a-box>
+  <a-plane id="whiteboard" class="clickable" position="0 2.15 -4.72" width="2.05" height=".9" color="#174d4c"></a-plane>
+  <a-text value="KOMPYUTER XAVFSIZLIGI" position="-.88 2.43 -4.68" width="1.8" color="#ffffff"></a-text>
+  <a-text value="1. Tekshir  2. Yoq  3. Ishlat  4. O'chir" position="-.85 2.08 -4.67" width="1.75" color="#d7fff1"></a-text>
+
+  <!-- KITOBLAR BILAN TO‘LDIRILGAN JAVON -->
+  <a-entity id="bookshelf" class="clickable" position="-5.55 1.25 1">
+
+    <a-box position=".12 0 0" width=".30" height="2.35" depth="1.5" color="#765137"></a-box>
+    <a-box position=".12 0 -.72" width=".35" height="2.35" depth=".08" color="#805735"></a-box>
+    <a-box position=".12 0 .72" width=".35" height="2.35" depth=".08" color="#805735"></a-box>
+
+    <a-box position=".12 -.78 0" width=".35" height=".08" depth="1.5" color="#9b7047"></a-box>
+    <a-box position=".12 -.02 0" width=".35" height=".08" depth="1.5" color="#9b7047"></a-box>
+    <a-box position=".12 .74 0" width=".35" height=".08" depth="1.5" color="#9b7047"></a-box>
+    <a-box position=".12 1.12 0" width=".35" height=".08" depth="1.5" color="#9b7047"></a-box>
+
+    <!-- Birinchi tokcha -->
+    <a-box position=".34 -.45 -.53" width=".18" height=".55" depth=".14" color="#e74c3c"></a-box>
+    <a-box position=".34 -.45 -.36" width=".18" height=".55" depth=".14" color="#2980b9"></a-box>
+    <a-box position=".34 -.45 -.19" width=".18" height=".55" depth=".14" color="#f1c40f"></a-box>
+    <a-box position=".34 -.45 -.02" width=".18" height=".55" depth=".14" color="#27ae60"></a-box>
+    <a-box position=".34 -.45 .15" width=".18" height=".55" depth=".14" color="#8e44ad"></a-box>
+    <a-box position=".34 -.45 .32" width=".18" height=".55" depth=".14" color="#e67e22"></a-box>
+    <a-box position=".34 -.45 .49" width=".18" height=".55" depth=".14" color="#16a085"></a-box>
+
+    <!-- Ikkinchi tokcha -->
+    <a-box position=".34 .30 -.53" width=".18" height=".55" depth=".14" color="#3498db"></a-box>
+    <a-box position=".34 .30 -.36" width=".18" height=".55" depth=".14" color="#e84393"></a-box>
+    <a-box position=".34 .30 -.19" width=".18" height=".55" depth=".14" color="#16a085"></a-box>
+    <a-box position=".34 .30 -.02" width=".18" height=".55" depth=".14" color="#f39c12"></a-box>
+    <a-box position=".34 .30 .15" width=".18" height=".55" depth=".14" color="#6c5ce7"></a-box>
+    <a-box position=".34 .30 .32" width=".18" height=".55" depth=".14" color="#c0392b"></a-box>
+    <a-box position=".34 .30 .49" width=".18" height=".55" depth=".14" color="#2ecc71"></a-box>
+
+    <!-- Yuqori tokcha -->
+    <a-box position=".34 .91 -.48" width=".18" height=".32" depth=".17" color="#2980b9"></a-box>
+    <a-box position=".34 .91 -.27" width=".18" height=".32" depth=".17" color="#27ae60"></a-box>
+    <a-box position=".34 .91 -.06" width=".18" height=".32" depth=".17" color="#e74c3c"></a-box>
+    <a-box position=".34 .91 .15" width=".18" height=".32" depth=".17" color="#f1c40f"></a-box>
+    <a-box position=".34 .91 .36" width=".18" height=".32" depth=".17" color="#8e44ad"></a-box>
+  </a-entity>
+
+  <a-cylinder id="plant-left" class="clickable" position="-4.8 .28 -3.2" radius=".25" height=".45" color="#a85f35"></a-cylinder>
+  <a-sphere position="-4.8 .72 -3.2" radius=".38" scale="1 .8 1" color="#278b55"></a-sphere>
+  <a-cylinder id="plant-right" class="clickable" position="4.9 .28 -3.2" radius=".25" height=".45" color="#a85f35"></a-cylinder>
+  <a-sphere position="4.9 .72 -3.2" radius=".38" scale="1 .8 1" color="#278b55"></a-sphere>
+
+  <a-box position="-3.65 .82 -1.25" width="1.8" height=".14" depth="1.15" color="#795638"></a-box>
+  <a-box id="leftMonitor" class="clickable" position="-3.65 1.35 -1.65" width=".95" height=".65" depth=".1" color="#111820"></a-box>
+  <a-plane id="leftScreen" class="clickable" position="-3.65 1.35 -1.59" width=".82" height=".52" color="#146b9e"></a-plane>
+  <a-text id="leftScreenText" value="POWER OFF" position="-4.05 1.35 -1.52" width="1.1" align="center" color="#ffffff"></a-text>
+
+  <a-box position="3.65 .82 -1.25" width="1.8" height=".14" depth="1.15" color="#795638"></a-box>
+  <a-box id="rightMonitor" class="clickable" position="3.65 1.35 -1.65" width=".95" height=".65" depth=".1" color="#111820"></a-box>
+  <a-plane id="rightScreen" class="clickable" position="3.65 1.35 -1.59" width=".82" height=".52" color="#146b9e"></a-plane>
+  <a-text id="rightScreenText" value="POWER OFF" position="3.25 1.35 -1.52" width="1.1" align="center" color="#ffffff"></a-text>
+
+  <a-cylinder id="chair-left" class="clickable" position="-3.65 .58 0" radius=".32" height=".09" color="#17283a"></a-cylinder>
+  <a-cylinder id="chair-right" class="clickable" position="3.65 .58 0" radius=".32" height=".09" color="#17283a"></a-cylinder>
+
+  <a-box id="lamp-left" class="clickable" position="-3 3.82 -1" width="1.35" height=".08" depth=".35" color="#d9f4ff"></a-box>
+  <a-box id="lamp-right" class="clickable" position="3 3.82 -1" width="1.35" height=".08" depth=".35" color="#d9f4ff"></a-box>
+  <a-box id="lamp-back" class="clickable" position="0 3.82 2" width="1.35" height=".08" depth=".35" color="#d9f4ff"></a-box>
+
+  <a-light id="lampLightLeft" type="point" position="-3 3.45 -1" color="#bdeaff" intensity=".45" distance="5"></a-light>
+  <a-light id="lampLightRight" type="point" position="3 3.45 -1" color="#bdeaff" intensity=".45" distance="5"></a-light>
+  <a-light id="lampLightBack" type="point" position="0 3.45 2" color="#bdeaff" intensity=".45" distance="5"></a-light>
+  <a-cylinder id="trashBin" class="clickable" position="5.1 .38 1.2" radius=".22" height=".7" color="#536a7c"></a-cylinder>
+</a-scene>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const scene = document.querySelector("a-scene");
+  let chapYoqilgan = false;
+  let ongYoqilgan = false;
+  let eshikOchiq = false;
+
+  const chiroqlar = {left:true,right:true,back:true};
+
+  function xabar(sarlavha, matn) {
+    const message = document.getElementById("message");
+    if (message) message.textContent = sarlavha + " — " + matn;
+
+    const toast = document.getElementById("toast");
+    if (toast) {
+      toast.textContent = sarlavha;
+      toast.style.display = "block";
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(function(){toast.style.display="none";},2500);
+    }
+  }
+
+  function bosiladigan(id, callback) {
+    const element = document.getElementById(id);
+    if (!element) return;
+    element.classList.add("clickable");
+    element.addEventListener("click", function(event) {
+      event.stopPropagation();
+      callback(element);
+    });
+  }
+
+  function kompyuterHolati() {
+    const status = document.getElementById("computerStatus");
+    if (status) status.textContent =
+      "Chap: " + (chapYoqilgan ? "ON" : "OFF") +
+      " | O‘ng: " + (ongYoqilgan ? "ON" : "OFF");
+  }
+
+  function kompyuterniYoq(nom) {
+    const chap = nom === "chap";
+    const prefix = chap ? "left" : "right";
+    const ekran = document.getElementById(prefix + "Screen");
+    const monitor = document.getElementById(prefix + "Monitor");
+    const yozuv = document.getElementById(prefix + "ScreenText");
+    if (!ekran || !monitor || !yozuv) return;
+
+    if (chap) chapYoqilgan = true;
+    else ongYoqilgan = true;
+
+    ekran.setAttribute("color","#064b36");
+    monitor.setAttribute("color","#183c3a");
+    yozuv.setAttribute("value","SYSTEM READY");
+    yozuv.setAttribute("color","#7dffb0");
+    kompyuterHolati();
+    xabar("KOMPYUTER","Kompyuter yoqildi.");
+  }
+
+  function kompyuterniOch(nom) {
+    const chap = nom === "chap";
+    const prefix = chap ? "left" : "right";
+    const ekran = document.getElementById(prefix + "Screen");
+    const monitor = document.getElementById(prefix + "Monitor");
+    const yozuv = document.getElementById(prefix + "ScreenText");
+    if (!ekran || !monitor || !yozuv) return;
+
+    if (chap) chapYoqilgan = false;
+    else ongYoqilgan = false;
+
+    ekran.setAttribute("color","#146b9e");
+    monitor.setAttribute("color","#111820");
+    yozuv.setAttribute("value","POWER OFF");
+    yozuv.setAttribute("color","#ffffff");
+    kompyuterHolati();
+    xabar("KOMPYUTER","Kompyuter o‘chirildi.");
+  }
+
+  window.barchasiniYoqish = function() {
+    kompyuterniYoq("chap");
+    kompyuterniYoq("ong");
+  };
+
+  window.barchasiniOchirish = function() {
+    kompyuterniOch("chap");
+    kompyuterniOch("ong");
+  };
+
+  window.kompyuterniAlmashtirish = function(nom) {
+    if (nom === "chap") chapYoqilgan ? kompyuterniOch("chap") : kompyuterniYoq("chap");
+    if (nom === "ong") ongYoqilgan ? kompyuterniOch("ong") : kompyuterniYoq("ong");
+  };
+
+  function eshikniAlmashtir() {
+    eshikOchiq = !eshikOchiq;
+    const eshik = document.getElementById("door");
+    const panel = document.getElementById("doorPanel");
+    const tutqich = document.getElementById("doorHandle");
+    if (!eshik || !panel || !tutqich) return;
+
+    const z = eshikOchiq ? 2.35 : 3.1;
+    eshik.setAttribute("animation__eshik",{property:"position",to:"5.82 1.25 "+z,dur:700,easing:"easeInOutQuad"});
+    panel.setAttribute("animation__eshik",{property:"position",to:"5.74 1.25 "+z,dur:700,easing:"easeInOutQuad"});
+    tutqich.setAttribute("animation__eshik",{property:"position",to:"5.68 1.2 "+(eshikOchiq?1.87:2.62),dur:700,easing:"easeInOutQuad"});
+    xabar("ESHIK",eshikOchiq?"Eshik ochildi.":"Eshik yopildi.");
+  }
+
+  function chiroqniAlmashtir(nom,lightId,lampId) {
+    chiroqlar[nom] = !chiroqlar[nom];
+    const light = document.getElementById(lightId);
+    const lamp = document.getElementById(lampId);
+    if (light) light.setAttribute("intensity",chiroqlar[nom]?0.45:0);
+    if (lamp) lamp.setAttribute("color",chiroqlar[nom]?"#d9f4ff":"#526475");
+    xabar("SHIFT CHIROG‘I",chiroqlar[nom]?"Chiroq yoqildi.":"Chiroq o‘chirildi.");
+  }
+
+  function ishgaTushir() {
+    bosiladigan("whiteboard",function(){
+      xabar("O‘QUV DOSKASI","Kompyuterni ishlatishdan oldin elektr simlari va ish joyini tekshiring.");
+    });
+
+    bosiladigan("bookshelf",function(){
+      xabar("O‘QUV JAVONI","Javonda kompyuter savodxonligi, dasturlash va texnika xavfsizligi kitoblari mavjud.");
+    });
+
+    bosiladigan("door",eshikniAlmashtir);
+    bosiladigan("doorHandle",eshikniAlmashtir);
+
+    ["leftScreen","leftMonitor"].forEach(function(id){
+      bosiladigan(id,function(){window.kompyuterniAlmashtirish("chap");});
+    });
+    ["rightScreen","rightMonitor"].forEach(function(id){
+      bosiladigan(id,function(){window.kompyuterniAlmashtirish("ong");});
+    });
+
+    bosiladigan("plant-left",function(){xabar("XONA GULI","O‘simliklar laboratoriya muhitini bezatadi.");});
+    bosiladigan("plant-right",function(){xabar("XONA GULI","Yashil o‘simliklar xonaga chiroy beradi.");});
+    bosiladigan("trashBin",function(){xabar("AXLAT QUTISI","Ish joyini tartibli saqlang.");});
+    bosiladigan("window-left",function(){xabar("DERAZA","Derazalar xonaga tabiiy yorug‘lik beradi.");});
+    bosiladigan("window-right",function(){xabar("DERAZA","Xonani vaqti-vaqti bilan shamollating.");});
+    bosiladigan("chair-left",function(){xabar("STUL","To‘g‘ri o‘tirish holatini saqlang.");});
+    bosiladigan("chair-right",function(){xabar("STUL","Monitor bilan ko‘z orasidagi masofani saqlang.");});
+    bosiladigan("lamp-left",function(){chiroqniAlmashtir("left","lampLightLeft","lamp-left");});
+    bosiladigan("lamp-right",function(){chiroqniAlmashtir("right","lampLightRight","lamp-right");});
+    bosiladigan("lamp-back",function(){chiroqniAlmashtir("back","lampLightBack","lamp-back");});
+    bosiladigan("system-case",function(){xabar("TIZIM BLOKI","Protsessor, tezkor xotira, disk va ona plata joylashgan qurilma.");});
+    bosiladigan("keyboard",function(){xabar("KLAVIATURA","Matn va buyruqlarni kompyuterga kiritish uchun ishlatiladi.");});
+    bosiladigan("mouse-info",function(){xabar("SICHQONCHA","Ekrandagi obyektlarni tanlash va boshqarish uchun ishlatiladi.");});
+  }
+
+  if (scene) {
+    if (scene.hasLoaded) ishgaTushir();
+    else scene.addEventListener("loaded",ishgaTushir);
+  }
+});
+</script>
+
+<script src="js/progress.js"></script>
+<script src="js/simulation.js"></script>
+
+<script>
+window.sertifikat = function() {
+  const ismMaydoni = document.getElementById("studentName");
+  const ism = ismMaydoni ? ismMaydoni.value.trim() : "";
+
+  if (!ism) {
+    alert("Iltimos, ism va familiyangizni kiriting!");
+    if (ismMaydoni) ismMaydoni.focus();
+    return;
+  }
+
+  const xavfsizIsm = ism.replace(/[&<>"']/g,function(belgi){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[belgi];
+  });
+
+  const ball = document.getElementById("score")?.textContent || "0";
+  const sana = new Date().toLocaleDateString("uz-UZ");
+  const oyna = window.open("","_blank");
+
+  if (!oyna) {
+    alert("Brauzerda yangi oyna ochishga ruxsat bering!");
+    return;
+  }
+
+  oyna.document.write(`
+    <!DOCTYPE html>
+    <html lang="uz">
+    <head>
+      <meta charset="UTF-8">
+      <title>VR Computer Lab sertifikati</title>
+      <style>
+        body{background:#edf4ff;font-family:Georgia,serif;text-align:center;padding:30px;color:#172b4d}
+        .certificate{max-width:900px;min-height:550px;margin:20px auto;padding:55px 35px;background:white;border:12px double #1e40af;outline:3px solid #d4af37;outline-offset:-22px}
+        h1{color:#1e40af;font-size:43px}
+        h2{color:#b8860b}
+        .name{font-size:34px;font-weight:bold;margin:25px auto;border-bottom:2px solid #d4af37;padding:15px}
+        button{background:#1e40af;color:white;padding:13px 25px;border:0;border-radius:8px;cursor:pointer}
+        @media print{button{display:none}body{background:white}}
+      </style>
+    </head>
+    <body>
+      <div class="certificate">
+        <h1>🏆 SERTIFIKAT</h1>
+        <h2>MUVAFFAQIYATLI ISHTIROK UCHUN</h2>
+        <p>Ushbu sertifikat quyidagi ishtirokchiga taqdim etiladi:</p>
+        <div class="name">${xavfsizIsm}</div>
+        <p>VR kompyuter laboratoriyasi trenajyoridagi amaliy mashg‘ulotlarda ishtirok etgani uchun.</p>
+        <h2>Natija: ${String(ball).replace(/[&<>"]/g,"")} ball</h2>
+        <p>Berilgan sana: ${sana}</p>
+        <p>O‘qituvchi imzosi: ____________________</p>
+        <button onclick="window.print()">PDF saqlash / Chop etish</button>
+      </div>
+    </body>
+    </html>
+  `);
+  oyna.document.close();
+};
+</script>
+</body>
+</html>
